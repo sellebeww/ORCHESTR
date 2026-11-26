@@ -1,0 +1,19 @@
+<Layouts.app flash={@flash} crew>
+  <section class="account-card space-y-4">
+    <h1>Nama tampilan kru</h1>
+    <p>Nama ini akan terlihat di daftar kru yang sedang daring.</p>
+    <p :if={@error} class="text-error" role="alert">{@error}</p>
+    <.form for={%{}} action={~p"/c/name/#{@id}"} method="post" class="space-y-3">
+      <.input
+        name="name"
+        id="crew-name"
+        value=""
+        label="Nama tampilan"
+        autocomplete="nickname"
+        maxlength="40"
+        required
+      />
+      <.button class="btn btn-primary">Buka rundown</.button>
+    </.form>
+  </section>
+</Layouts.app>

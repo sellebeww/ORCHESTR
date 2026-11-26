@@ -1,0 +1,10 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <section class="home-panel">
+    <h1>Satu rundown, semua panitia bergerak serentak.</h1>
+    <p>Susun rundown bersama, pantau perubahan jadwal, dan catat waktu aktual acara.</p>
+    <div :if={!@current_scope} class="home-actions">
+      <.link navigate={~p"/users/register"} class="btn btn-primary">Daftar</.link>
+      <.link navigate={~p"/users/log-in"} class="btn btn-secondary">Masuk</.link>
+    </div>
+  </section>
+</Layouts.app>

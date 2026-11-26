@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+**/.DS_Store
+.elixir_ls
+_build
+assets/node_modules
+cover
+deps
+docs
+erl_crash.dump
+priv/static/assets
+priv/static/cache_manifest.json
+test

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={document_policy()} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="author" content="Vassel Goleyu" />
+    <title>Rundown · {@view.event.name}</title>
+    {document_styles()}
+  </head>
+  <body>
+    <header>
+      <h1 :if={@kind == :snapshot} class="snapshot">
+        SNAPSHOT: data statis, dibuat pukul {local_time(
+          @view.server_now,
+          @view.event.timezone,
+          "%H:%M:%S"
+        )}, bukan waktu nyata
+      </h1>
+      <h1 :if={@kind == :print}>{@view.event.name}</h1>
+      <h2 :if={@kind == :snapshot}>{@view.event.name}</h2>
+      <dl>
+        <dt>Waktu acara</dt>
+        <dd>
+          {local_time(@view.event.starts_at, @view.event.timezone)} ({@view.event.timezone})
+        </dd>
+        <dt>Lokasi</dt>
+        <dd>{@view.event.venue || "Belum ditentukan"}</dd>
+        <dt>{if @kind == :print, do: "Waktu cetak", else: "Waktu snapshot"}</dt>
+        <dd>{local_time(@view.server_now, @view.event.timezone)} ({@view.event.timezone})</dd>
+        <dt>Revisi</dt>
+        <dd>{@view.rev}</dd>
+        <dt :if={Map.has_key?(@view, :view_role)}>Peran</dt>
+        <dd :if={Map.has_key?(@view, :view_role)}>{role_label(@view.view_role)}</dd>
+      </dl>
+      <p :if={@kind == :print} class="print-instruction">Gunakan menu Cetak di browser.</p>
+    </header>
+    <main>
+      <p :if={@rows == []}>Belum ada mata acara untuk ditampilkan.</p>
+      <div :if={@rows != []} class="table-frame">
+        <table>
+          <caption>Rundown</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="title-column">Mata acara</th>
+              <th scope="col" class="time-column">Jam rencana</th>
+              <th scope="col" class="time-column">Jam proyeksi</th>
+              <th scope="col">Durasi rencana</th>
+              <th scope="col">Penanggung jawab</th>
+              <th scope="col" class="notes-column">Catatan</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={item <- @rows}>
+              <th scope="row">{item.title}</th>
+              <td>{local_time(item.planned_start, @view.event.timezone, "%d-%m %H:%M:%S")}</td>
+              <td>{local_time(item.projected_start, @view.event.timezone, "%d-%m %H:%M:%S")}</td>
+              <td>{duration(item.planned_duration_seconds)}</td>
+              <td>{item.person_in_charge || "—"}</td>
+              <td class="notes">
+                <p :if={item.notes}>{item.notes}</p>
+                <p :for={{role, note} <- Enum.sort(item.role_notes)}>
+                  <strong>{role_label(role)}</strong> · {note}
+                </p>
+              </td>
+              <td>{status_label(item.status)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>

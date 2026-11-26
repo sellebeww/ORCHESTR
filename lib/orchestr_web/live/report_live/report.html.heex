@@ -1,0 +1,145 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <article id="event-report" class="event-page report-page" data-rev={@report.event.rev}>
+    <nav class="report-actions run-actions" aria-label="Laporan acara">
+      <.link navigate={~p"/events/#{@report.event.id}"}>Kembali ke rundown</.link>
+      <button type="button" class="btn btn-primary" phx-click={JS.dispatch("orchestr:print")}>
+        Cetak atau simpan sebagai PDF
+      </button>
+      <.link class="btn" href={~p"/events/#{@report.event.id}/report.csv"} download>Unduh CSV</.link>
+    </nav>
+
+    <header class="report-heading">
+      <h1>{@report.event.name}</h1>
+      <p>Laporan waktu aktual</p>
+      <p :if={@report.event.status != :finished} class="event-status">Laporan sementara</p>
+      <dl class="report-details">
+        <dt>Waktu acara</dt>
+        <dd>{local_time(@report.event.starts_at, @report.event.timezone)}</dd>
+        <dt>Lokasi</dt>
+        <dd>{@report.event.venue || "Belum ditentukan"}</dd>
+        <dt>Dibuat</dt>
+        <dd>
+          {local_time(@report.generated_at, @report.event.timezone)} ({@report.event.timezone})
+        </dd>
+      </dl>
+    </header>
+
+    <section aria-labelledby="report-summary-title">
+      <h2 id="report-summary-title">Ringkasan</h2>
+      <dl class="report-summary">
+        <div>
+          <dt>Total rencana</dt><dd>{span_duration(@report.summary.planned_seconds)}</dd>
+        </div>
+        <div>
+          <dt>Total aktual</dt><dd>{span_duration(@report.summary.actual_seconds)}</dd>
+        </div>
+        <div>
+          <dt>Selisih total</dt><dd><.delta seconds={@report.summary.delta_seconds} /></dd>
+        </div>
+        <div>
+          <dt>Mata acara selesai</dt><dd>{@report.summary.done_count}</dd>
+        </div>
+        <div>
+          <dt>Mata acara dilewati</dt><dd>{@report.summary.skipped_count}</dd>
+        </div>
+        <div>
+          <dt>Mulai tepat waktu</dt><dd>{percent(@report.summary.on_time_start_percent)}</dd>
+        </div>
+        <div>
+          <dt>Durasi sesuai rencana</dt><dd>
+            {percent(@report.summary.on_time_duration_percent)}
+          </dd>
+        </div>
+        <div>
+          <dt>Akumulasi keterlambatan mulai</dt><dd>
+            {span_duration(@report.summary.total_start_delay_seconds)}
+          </dd>
+        </div>
+        <div>
+          <dt>Kelebihan durasi terbesar</dt>
+          <dd :if={@report.summary.largest_overrun}>
+            {@report.summary.largest_overrun.title} ·
+            <.delta seconds={@report.summary.largest_overrun.duration_delta_seconds} />
+          </dd>
+          <dd :if={is_nil(@report.summary.largest_overrun)}>—</dd>
+        </div>
+      </dl>
+      <p class="report-tolerance">Toleransi ketepatan waktu {@report.tolerance_seconds} detik.</p>
+    </section>
+
+    <section class="event-panel report-evaluation" aria-labelledby="report-evaluation-title">
+      <h2 id="report-evaluation-title">Catatan evaluasi</h2>
+      <p class="report-note">{@report.event.evaluation_notes || "Belum ada catatan evaluasi."}</p>
+      <.form
+        :let={form}
+        :if={can_edit?(@report)}
+        for={note_form(@note_draft, @report.event)}
+        id="evaluation-form"
+        phx-change="edit_notes"
+        phx-submit="save_notes"
+        class="report-note-form space-y-2"
+      >
+        <.input field={form[:rev]} type="hidden" />
+        <.input
+          field={form[:notes]}
+          type="textarea"
+          label="Ubah catatan evaluasi"
+          maxlength="4000"
+          rows="4"
+        />
+        <.button class="btn btn-primary" phx-disable-with="Menyimpan…">Simpan catatan</.button>
+      </.form>
+    </section>
+
+    <section aria-labelledby="report-timeline-title">
+      <h2 id="report-timeline-title">Waktu per mata acara</h2>
+      <p :if={@report.items == []}>Belum ada mata acara.</p>
+      <div
+        :if={@report.items != []}
+        class="report-table-frame"
+        role="region"
+        aria-label="Tabel waktu aktual"
+        tabindex="0"
+      >
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th scope="col">Mata acara</th>
+              <th scope="col">Baseline</th>
+              <th scope="col">Aktual</th>
+              <th scope="col">Selisih mulai</th>
+              <th scope="col">Selisih durasi</th>
+              <th scope="col">Status</th>
+              <th scope="col">Catatan keterlambatan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={item <- @report.items} id={"report-item-#{item.id}"}>
+              <th scope="row">
+                {item.title}
+                <small :if={item.added_while_live}>Ditambahkan saat acara berlangsung</small>
+              </th>
+              <td>
+                <span>Mulai {span_time(item.baseline_start_at, @report.event.timezone)}</span>
+                <span>Durasi {span_duration(item.baseline_duration_seconds)}</span>
+              </td>
+              <td>
+                <span>Mulai {span_time(item.actual_started_at, @report.event.timezone)}</span>
+                <span>Selesai {span_time(item.actual_ended_at, @report.event.timezone)}</span>
+                <span>Durasi {span_duration(item.actual_duration_seconds)}</span>
+              </td>
+              <td><.delta seconds={item.start_delta_seconds} /></td>
+              <td><.delta seconds={item.duration_delta_seconds} /></td>
+              <td>
+                {status_label(item.status)}<small :if={item.status == :running}>Sementara</small>
+              </td>
+              <td class="report-note">{item.run_note || "—"}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <.start_chart items={@report.items} />
+  </article>
+</Layouts.app>

@@ -1,0 +1,13 @@
+.DS_Store
+/_build/
+/deps/
+/cover/
+/doc/
+/.elixir_ls/
+/priv/static/assets/
+/priv/static/cache_manifest.json
+/erl_crash.dump
+/*.ez
+/.env
+/.env.*
+!/.env.example

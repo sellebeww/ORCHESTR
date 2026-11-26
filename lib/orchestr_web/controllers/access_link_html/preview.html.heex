@@ -1,0 +1,9 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <section class="account-card space-y-4">
+    <h1>Undangan acara</h1>
+    <p>{@invitation.name} · {OrchestrWeb.EventComponents.role_label(@invitation.role)}</p>
+    <.form for={%{}} action={~p"/join"} method="post">
+      <.button class="btn btn-primary">Terima undangan</.button>
+    </.form>
+  </section>
+</Layouts.app>
